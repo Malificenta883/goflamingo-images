@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розпродаж — каталог</title>
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fff; --ink:#1d1b19; --muted:#6f6a63;
+  --line:#e4ded5; --accent:#b3261e; --soft:#efe9df;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:22px 16px 12px;max-width:1100px;margin:0 auto}
+h1{font-size:24px;margin:0 0 8px;letter-spacing:-.01em}
+.how{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:14px;margin:0;padding:0;list-style:none}
+.how li b{color:var(--accent);margin-right:4px}
+.demo{max-width:1100px;margin:0 auto 4px;padding:0 16px;font-size:13px;color:var(--accent)}
+
+.bar{position:sticky;top:0;z-index:5;background:rgba(246,243,238,.96);
+  backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.row::-webkit-scrollbar{display:none}
+.label{flex:none;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;width:82px}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;
+  padding:6px 13px;font-size:14px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;background:#fff}
+
+.info{max-width:1100px;margin:0 auto;padding:12px 16px 0;font-size:13px;color:var(--muted)}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:16px;
+  grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.photos-wrap{position:relative}
+.photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:1/1;background:var(--soft);scrollbar-width:none}
+.photos::-webkit-scrollbar{display:none}
+.photos img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;cursor:zoom-in;display:block}
+.count{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:999px}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.art{font-weight:700;font-size:13px;color:var(--accent);letter-spacing:.05em}
+.name{font-size:16px;font-weight:600;margin:1px 0 0}
+.cat{font-size:13px;color:var(--muted)}
+.price{font-size:20px;font-weight:700;white-space:nowrap}
+.hint{font-size:12px;color:var(--muted);margin-bottom:-4px}
+.sizes{display:flex;flex-wrap:wrap;gap:6px}
+.size{min-width:50px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  font-size:15px;cursor:pointer;color:var(--ink);line-height:1.2}
+.size small{display:block;font-size:10px;color:var(--accent)}
+.size[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.size[aria-pressed="true"] small{color:#ffb4ab}
+.actions{margin-top:auto;display:flex;gap:8px}
+.btn{flex:1;padding:12px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;border:0;cursor:pointer;font-family:inherit;
+  font-size:15px;text-align:center;text-decoration:none}
+.btn.off{background:#d8d2c8;pointer-events:none}
+.copy{flex:none;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;cursor:pointer;color:var(--ink)}
+.copy:disabled{opacity:.4;cursor:default}
+.copied{font-size:12px;color:var(--muted);min-height:1em}
+.added{font-size:12px;color:#2f6b3a;min-height:1em}
+body{padding-bottom:84px}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--ink);color:#fff;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;cursor:pointer}
+.cartbar .sum{flex:1;font-size:14px;line-height:1.3}
+.cartbar .sum b{font-size:17px}
+.cartbar .need{color:#ffb4ab;font-size:12px}
+.cartbar .open{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.cartbar[hidden]{display:none}
+.panel{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.panel.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted)}
+.line{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.line img{width:54px;height:54px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.line .t{flex:1;font-size:14px;line-height:1.3}
+.line .t small{color:var(--muted)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:16px;cursor:pointer}
+.qty button:disabled{opacity:.35}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin:14px 0 4px}
+.minmsg{font-size:13px;color:var(--accent);margin:0 0 10px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="title">Розпродаж</h1>
+  <ul class="how">
+    <li><b>1</b>Оберіть розмір і додайте в кошик</li>
+    <li><b>2</b>Мінімальне замовлення — <span id="minTxt">700</span> грн</li>
+    <li><b>3</b>«Замовити» — відкриється Telegram з готовим повідомленням</li>
+    <li><b>4</b>Отримайте реквізити та оплатіть</li>
+  </ul>
+</header>
+<p class="demo" id="demo" hidden>Попередній перегляд: дані з вигрузки сайту, ще не перевірені.</p>
+
+<div class="bar"><div class="bar-in">
+  <div class="row" id="cats"><span class="label">Категорія</span></div>
+  <div class="row" id="sizes"><span class="label">Розмір</span></div>
+  <div class="row"><input class="search" id="q" type="search" placeholder="Пошук: артикул або назва, напр. КІ-012 або дракон"></div>
+</div></div>
+
+<p class="info" id="info">Завантаження…</p>
+<main id="grid"></main>
+
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<div class="cartbar" id="cartbar" hidden>
+  <div class="sum" id="cartsum"></div>
+  <button class="open" type="button">Кошик</button>
+</div>
+<div class="panel" id="panel"><div class="sheet">
+  <h2>Ваше замовлення <button type="button" id="close" aria-label="Закрити">×</button></h2>
+  <div id="lines"></div>
+  <div class="total"><span>Разом</span><span id="tot"></span></div>
+  <p class="minmsg" id="minmsg"></p>
+  <div class="actions"><a class="btn" id="orderBtn" target="_blank" rel="noopener">Замовити в Telegram</a>
+    <button class="copy" type="button" id="copyBtn">Копіювати</button></div>
+  <div class="copied" id="copied"></div>
+</div></div>
+
+<script>
+/* ===== НАСТРОЙКИ ===== */
+const CONFIG = {
+  title: "Розпродаж: кімоно, штани, шорти, набори",
+  // Ссылка на Google-таблицу, опубликованную в формате CSV. Пусто = демо-данные.
+  sheetCsvUrl: "",
+  telegram: "Malificentacc",   // username в Telegram без @
+  currency: "грн",
+  minOrder: 700,                // мінімальна сума замовлення
+  photosPath: "sale/photos/"         // папка с фото в репозитории
+};
+const CAT_ORDER = ["Кімоно", "Набори", "Штани та шорти", "Інше"];
+const SIZE_ORDER = ["XXS","XS","XS/S","S","S/M","M","M/L","L","XL","2XL","XXL","3XL","XXXL","4XL","5XL","6XL"];
+
+/* Таблица: одна строка = один артикул.
+   розміри: "130:2, 140:1" (розмір:кількість; 0 — закінчився)
+   фото: імена файлів через ";" (КІ-01_1.jpg; КІ-01_2.jpg) або повні посилання
+   Заголовки колонок можна писати українською або російською. */
+const DEMO_CSV = "артикул,категорія,назва,ціна,розміри,фото,стара ціна,тканина,правило ціни,перевірити,код на сайті\nКІ-001,Кімоно,Кімоно Рибка чорне,350,\"L:2, XL:7, 2XL:9, 3XL:12, 5XL:6\",ki-001_1.jpg; ki-001_2.jpg; ki-001_3.jpg; ki-001_4.jpg; ki-001_5.jpg,750,Поліестер,кімоно поліестер з принтом,,kimono-ribka-chorne\nКІ-002,Кімоно,Кімоно Рибка біле,350,\"M:6, L:5, XL:5, 2XL:6, 3XL:2\",ki-002_1.jpg; ki-002_2.jpg; ki-002_3.jpg; ki-002_4.jpg,750,Поліестер,кімоно поліестер з принтом,,kimono-ribka-bile\nКІ-003,Кімоно,Кімоно хвилі біле,350,\"M:2, L:6, XL:3, 2XL:9, 3XL:2, 4XL:1, 5XL:2\",ki-003_1.jpg; ki-003_2.jpg; ki-003_3.jpg; ki-003_4.jpg; ki-003_5.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-hvili-bile\nКІ-004,Кімоно,Кімоно хвилі чорне,350,\"M:3, L:1, XL:7, 2XL:1, 3XL:2, 4XL:2\",ki-004_1.jpg; ki-004_2.jpg; ki-004_3.jpg; ki-004_4.jpg,700/850,Поліестер,кімоно поліестер з принтом,,kimono-hvili-chorne\nКІ-005,Кімоно,Кімоно дракон,350,\"L:3, 2XL:1, 3XL:2, 5XL:4\",ki-005_1.jpg; ki-005_2.jpg; ki-005_3.jpg; ki-005_4.jpg; ki-005_5.jpg; ki-005_6.jpg,600,Поліестер,кімоно поліестер з принтом,,kimono-drakon\nКІ-006,Кімоно,Кімоно дракон чорне,350,\"XL:1, 2XL:1, 3XL:1, 5XL:2\",ki-006_1.jpg; ki-006_2.jpg; ki-006_3.jpg; ki-006_4.jpg; ki-006_5.jpg,800,Поліестер,кімоно поліестер з принтом,,kimono-drakon-chorne\nКІ-007,Кімоно,Кімоно чорне з лелеками та хвилями,350,\"3XL:5, 4XL:4\",ki-007_1.jpg; ki-007_2.jpg; ki-007_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chorne-z-lelekami-ta-hvilyami\nКІ-008,Кімоно,Кімоно бежеве з японським сонцем,350,2XL:1,ki-008_1.jpg; ki-008_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-bezheve-z-yaponskim-soncem\nКІ-009,Кімоно,Кімоно синє з лотосом,350,XL:3,ki-009_1.jpg; ki-009_2.jpg; ki-009_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-sinye-z-lotosom\nКІ-010,Кімоно,Кімоно сіре з широким рукавом,450,\"3XL:2, 5XL:1\",ki-010_1.jpg; ki-010_2.jpg; ki-010_3.jpg; ki-010_4.jpg; ki-010_5.jpg; ki-010_6.jpg,1100,Бавовна 35% Поліестер 65%,інше кімоно (змішана тканина),,kimono-sire-z-shirokim-rukavom\nКІ-011,Кімоно,Кімоно з котом та квітами,350,\"S:3, M:2, L:4, XL:6, 2XL:7\",ki-011_1.jpg; ki-011_2.jpg; ki-011_3.jpg; ki-011_4.jpg; ki-011_5.jpg; ki-011_6.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-kotom-u-kvitah\nКІ-012,Кімоно,Кімоно з лисицею біле,350,\"L:5, XL:3, 2XL:2, 3XL:1, 5XL:2\",ki-012_1.jpg; ki-012_2.jpg; ki-012_3.jpg; ki-012_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-lisiceyu-bile\nКІ-013,Кімоно,Кімоно з Кіцуне,350,\"M:5, L:5, XL:9, 2XL:4, 3XL:3, 4XL:1\",ki-013_1.jpg; ki-013_2.jpg; ki-013_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-kicune\nКІ-014,Кімоно,Кімоно з фіолетове з лелеками,350,2XL:1,ki-014_1.jpg; ki-014_2.jpg; ki-014_3.jpg; ki-014_4.jpg; ki-014_5.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-fioletove-z-zhuravlyami\nКІ-015,Кімоно,Кімоно пісочне з журавлями,350,\"XL:2, 2XL:2, 5XL:1\",ki-015_1.jpg; ki-015_2.jpg; ki-015_3.jpg; ki-015_4.jpg; ki-015_5.jpg; ki-015_6.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-pisochne-z-zhuravlyami\nКІ-016,Кімоно,Кімоно світле з журавлем та рослинністю,350,\"M:1, XL:2\",ki-016_1.jpg; ki-016_2.jpg; ki-016_3.jpg; ki-016_4.jpg; ki-016_5.jpg; ki-016_6.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-svitle-z-zhuravlem-ta-roslinnistyu\nКІ-017,Кімоно,Кімоно червоне з журавлями,350,3XL:1,ki-017_1.jpg; ki-017_2.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-chervone-z-zhuravlyami\nКІ-018,Кімоно,Кімоно чорне з кіцуне,350,\"L:2, XL:2, 2XL:3, 3XL:2, 5XL:1\",ki-018_1.jpg; ki-018_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chorne-z-kicune\nКІ-019,Кімоно,Кімоно зеленого кольору з журавлями,350,\"M:1, 5XL:2\",ki-019_1.jpg; ki-019_2.jpg; ki-019_3.jpg; ki-019_4.jpg; ki-019_5.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-zelenogo-koloru-z-zhuravlyami\nКІ-020,Кімоно,Кімоно біле з принтом катани,350,\"3XL:1, 4XL:3\",ki-020_1.jpg; ki-020_2.jpg; ki-020_3.jpg; ki-020_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-bile-z-printom-katani\nКІ-021,Кімоно,Кімоно чорного кольору з котом самураєм,350,L:2,ki-021_1.jpg; ki-021_2.jpg; ki-021_3.jpg; ki-021_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chornogo-koloru-z-kotom-samurayem\nКІ-022,Кімоно,Кімоно з вишивкою на рукавах дракон та фенікс,450,\"XL:2, 2XL:3, 3XL:1\",ki-022_1.jpg; ki-022_2.jpg; ki-022_3.jpg; ki-022_4.jpg; ki-022_5.jpg,1200,Поліестер,інше кімоно (вишивка),,kimono-z-vishivkoyu-na-rukavah-drakon-ta-feniks\nКІ-023,Кімоно,Кімоно квіткове з журавлями,350,2XL:3,ki-023_1.jpg; ki-023_2.jpg,550,Поліестер,кімоно поліестер з принтом,,kimono-kvitkove-z-zhuravlyami\nКІ-024,Кімоно,Кімоно біле з журавлем та ієрогліфами,350,\"M:1, L:2, XL:1, 3XL:2\",ki-024_1.jpg; ki-024_2.jpg,550,Поліестер,кімоно поліестер з принтом,,kimono-bile-z-zhuravlem-ta-iyeroglifami\nКІ-025,Кімоно,Кімоно фіолетове з жовтими хмарами та журавлями,350,M:1,ki-025_1.jpg; ki-025_2.jpg,550,Поліестер,кімоно поліестер з принтом,,kimono-fioletove-z-zhovtimi-hmarami-ta-zhuravlyami\nКІ-026,Кімоно,Кімоно чорне зі змієм та пащею,350,\"L:1, 3XL:4, 5XL:1\",ki-026_1.jpg; ki-026_2.jpg; ki-026_3.jpg; ki-026_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chorne-zi-zmiyem-ta-pasheyu\nКІ-027,Кімоно,Кімоно з демоном та катаною в зубах,350,\"M:1, L:4, 2XL:1\",ki-027_1.jpg; ki-027_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-demonom-ta-katanoyu-v-zubah\nКІ-028,Кімоно,Кімоно зелене з маскою Йокая,350,\"L:1, 3XL:1\",ki-028_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-zelene-z-maskoyu-jokaya\nКІ-029,Кімоно,Кімоно з аматерасу-лисом біле,350,\"M:2, L:3, XL:2, 2XL:2, 3XL:1\",ki-029_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-amaterasu-lisom-bile\nКІ-030,Кімоно,Кімоно з котом-самураєм помаранчеве,350,\"2XL:1, 5XL:2\",ki-030_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-kotom-samurayem-pomarancheve\nКІ-031,Кімоно,Кімоно біле з демоном та катаною,350,\"L:1, XL:2, 3XL:2\",ki-031_1.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-bile-z-demonom-ta-katanoyu\nКІ-032,Кімоно,Кімоно з драконом-змієм у чорному кольорі,350,\"M:1, XL:2, 2XL:1, 3XL:2, 5XL:4\",ki-032_1.jpg; ki-032_2.jpg; ki-032_3.jpg,700,\"ів, це кімоно забезпечує комфорт та елегантність у будь-якій ситуації\",кімоно поліестер з принтом,,kimono-z-drakonom-zmiyem-u-chornomu-kolori\nКІ-033,Кімоно,Кімоно з пандою у яскравих кольорах,350,M:2,ki-033_1.jpg; ki-033_2.jpg; ki-033_3.jpg; ki-033_4.jpg; ki-033_5.jpg; ki-033_6.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-pandoyu-u-yaskravih-kolorah\nКІ-034,Кімоно,Кімоно з лисицею та червоними квітами,350,\"L:2, XL:3, 2XL:2\",ki-034_1.jpg; ki-034_2.jpg; ki-034_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-lisiceyu-ta-chervonimi-kvitami\nКІ-035,Кімоно,Кімоно Барви чорне,350,\"3XL:2, 4XL:1\",ki-035_1.jpg; ki-035_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-barvi-chorne\nКІ-036,Кімоно,Кімоно з лисицею та квітами,350,\"3XL:3, 4XL:3\",ki-036_1.jpg; ki-036_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-barvi-bile\nКІ-037,Кімоно,Кімоно червоне з маскою Йокая,350,\"M:1, L:2, 4XL:1\",ki-037_1.jpg; ki-037_2.jpg; ki-037_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chervone-z-maskoyu-jokaya\nКІ-038,Кімоно,Кімоно синє з маскою Йокая,350,\"M:3, L:2, XL:3, 2XL:1, 4XL:3\",ki-038_1.jpg; ki-038_2.jpg; ki-038_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-sinye-z-maskoyu-jokaya\nКІ-039,Кімоно,Кімоно чорне-біле інь ян Вовк,350,L:1,ki-039_1.jpg; ki-039_2.jpg; ki-039_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chorne-bile-in-yan-vovk\nКІ-040,Кімоно,Чорне кімоно з кольоровими зміями,350,2XL:1,ki-040_1.jpg; ki-040_2.jpg; ki-040_3.jpg; ki-040_4.jpg,700,Поліестер,кімоно поліестер з принтом,,'-chorne-kimono-z-kolorovimi-zmiyami\nКІ-041,Кімоно,Чорне кімоно з білими зміями,350,\"L:1, 2XL:3, 3XL:3\",ki-041_1.jpg; ki-041_2.jpg; ki-041_3.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,chorne-kimono-z-bilimi-zmiyami\nКІ-042,Кімоно,Кімоно-сорочка з довгим рукавом,450,L:1,ki-042_1.jpg; ki-042_2.jpg; ki-042_3.jpg; ki-042_4.jpg; ki-042_5.jpg; ki-042_6.jpg,1800,Бавовна 85% Поліестер 15%,інше кімоно (змішана тканина),довге кімоно — ціна 350?; прихований на сайті,kimono-sorochka-z-dovgim-rukavom\nКІ-043,Кімоно,Кімоно з довгим рукавом та хвилями,450,\"XL:1, 2XL:2, 3XL:2\",ki-043_1.jpg; ki-043_2.jpg; ki-043_3.jpg; ki-043_4.jpg,1500,Бавовна 80% Поліестер 20%,інше кімоно (змішана тканина),довге кімоно — ціна 350?; прихований на сайті,kimono-z-dovgim-rukavom-ta-hvilyami\nКІ-044,Кімоно,Кімоно із зображенням кота-самурая,350,\"XL:1, 3XL:1, 5XL:1\",ki-044_1.jpg,700,у,кімоно поліестер з принтом,,kimono-iz-zobrazhennyam-kota-samuraya\nКІ-045,Кімоно,Кімоно з жовтим квітковим низом,350,\"M:1, XL:1, 2XL:1\",ki-045_1.jpg; ki-045_2.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-z-zhovtim-kvitkovim-nizom\nКІ-046,Кімоно,Кімоно із золотою рибкою,350,\"XL:1, 3XL:1\",ki-046_1.jpg; ki-046_2.jpg; ki-046_3.jpg,700,\"забезпечує комфорт і довговічність, а яскравий дизайн рибки, що перели\",кімоно поліестер з принтом,прихований на сайті,kimono-iz-zolotoyu-ribkoyu-new\nКІ-047,Кімоно,Традиційне кімоно з пташками та сакурою бiле,350,L:9,ki-047_1.jpg; ki-047_2.jpg,700,\"у, що забезпечує комфорт та зручність\",кімоно поліестер з принтом,,tradicijne-kimono-z-ptashkami-ta-sakuroyu-bile-\nКІ-048,Кімоно,Традиційне кімоно з пташками та сакурою рожеве,350,\"L:2, XL:3\",ki-048_1.jpg; ki-048_2.jpg,700,\"у, що забезпечує комфорт та зручність\",кімоно поліестер з принтом,прихований на сайті,tradicijne-kimono-z-ptashkami-ta-sakuroyu-rozheve\nКІ-049,Кімоно,Однотонне чорне кимоно на застібці із суміші бавовни та льону,450,L:1,ki-049_1.jpg; ki-049_2.jpg; ki-049_3.jpg,1200,суміш бавовни та льону 55% віскоза 45%,інше кімоно (однотонне),прихований на сайті,odnotonne-chorne-kimono-na-zastibci-iz-sumishi-bavovni-ta-lonu\nКІ-050,Кімоно,Чорний кімоно з японським ієрогліфом,350,\"L:2, XL:2, 2XL:3, 3XL:2, 5XL:1\",ki-050_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,chorne-kimono-z-bilimi-iyeroglifami-ta-zobrazhennyam-demona\nКІ-051,Кімоно,Кімоно з котом-самураєм,350,3XL:1,ki-051_1.jpg; ki-051_2.jpg; ki-051_3.jpg; ki-051_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-kotom-samurayem\nКІ-052,Кімоно,Кімоно з маскою йокая та змiем,350,XL:1,ki-052_1.jpg; ki-052_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-maskoyu-jokaya-ta-zmiem\nКІ-053,Кімоно,Кімоно з самураем на конi,350,\"2XL:1, 3XL:1\",ki-053_1.jpg; ki-053_2.jpg; ki-053_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-samuraem-na-koni\nКІ-054,Кімоно,Кімоно з самураем та вовком,350,\"L:2, 5XL:2\",ki-054_1.jpg; ki-054_2.jpg; ki-054_3.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-z-samuraem-ta-vovkom\nКІ-055,Кімоно,Кімоно з маскою Кицунэ,350,\"L:1, XL:2, 2XL:2, 3XL:2\",ki-055_1.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-z-maskoyu-kicune\nКІ-056,Кімоно,Кімоно з міфічними тваринами,350,\"L:1, XL:2, 2XL:1, 3XL:2\",ki-056_1.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-z-mifichnimi-tvarinami\nКІ-057,Кімоно,Кімоно з білими журавлями,350,2XL:1,ki-057_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-bilimi-zhuravlyami\nКІ-058,Кімоно,Кімоно з таємничою жінкою,350,\"M:1, L:1, XL:1, 2XL:1, 3XL:1\",ki-058_1.jpg,700,\"у, це кімоно відрізняється комфортом і довговічністю\",кімоно поліестер з принтом,,kimono-z-tayemnichoyu-zhinkoyu\nКІ-059,Кімоно,Кімоно подовжене з принтом журавлів,350,\"XL:3, 2XL:2, 3XL:2\",ki-059_1.jpg; ki-059_2.jpg; ki-059_3.jpg,850,Поліестер 100%,кімоно поліестер з принтом,довге кімоно — ціна 350?,kimono-podovzhene-z-printom-zhuravliv\nКІ-060,Кімоно,Кімоно з принт гілки сакури на жовтому фоні,350,XL:1,ki-060_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-print-gilki-sakuri-na-zhovtomu-foni\nКІ-061,Кімоно,Кімоно з принтом гілки сакури на сірому фоні,350,3XL:1,ki-061_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-gilki-sakuri-na-siromu-foni\nКІ-062,Кімоно,Кімоно з принтом собаки та лапки,350,\"M:2, L:1, 3XL:1\",ki-062_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-sobaki-ta-lapki\nКІ-063,Кімоно,Кімоно з принтом котика з рибкою чорне,350,\"XL:1, 2XL:1, 3XL:2\",ki-063_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-kotika-z-ribkoyu-chorne\nКІ-064,Кімоно,Кімоно з принтом котика з рибкою синє,350,XL:2,ki-064_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-kotika-z-ribkoyu-sinye\nКІ-065,Кімоно,Кімоно з принтом сплячого кота біле,350,\"2XL:1, 3XL:1\",ki-065_1.jpg; ki-065_2.jpg; ki-065_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-splyachogo-kota-bile\nКІ-066,Кімоно,Кімоно з драконом та червоним сонцем,350,\"L:2, XL:2, 2XL:2, 3XL:2\",ki-066_1.jpg; ki-066_2.jpg; ki-066_3.jpg; ki-066_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-drakonom-ta-chervonim-soncem\nКІ-067,Кімоно,Кімоно із символікою японії та рибкою темне,350,\"M:1, L:2, XL:3, 3XL:1\",ki-067_1.jpg; ki-067_2.jpg; ki-067_3.jpg; ki-067_4.jpg; ki-067_5.jpg,700,забезпечить комфорт протягом усього дня,кімоно поліестер з принтом,,kimono-iz-simvolikoyu-sponu-ta-ribkoyu-temne\nКІ-068,Кімоно,Кімоно із символікою японії та рибкою світле,350,3XL:1,ki-068_1.jpg; ki-068_2.jpg; ki-068_3.jpg; ki-068_4.jpg; ki-068_5.jpg; ki-068_6.jpg,700,\"ів, це кімоно забезпечує комфорт у повсякденному житті або на святкови\",кімоно поліестер з принтом,,kimono-iz-simvolikoyu-sponu-ta-ribkoyu-svitle\nКІ-069,Кімоно,Червоне кімоно із золотистим принтом дракона,350,\"2XL:1, 3XL:2, 5XL:2\",ki-069_1.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,chervone-kimono-iz-zolotistim-printom-drakona\nКІ-070,Кімоно,Кімоно  змій-дракон червоний на чорному тлі,350,\"XL:2, 2XL:2, 3XL:1\",ki-070_1.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-zmij-drakona-na-chornomu-tli\nКІ-071,Кімоно,Кімоно з принтом журавлів на білому фоні,350,\"L:2, XL:1, 2XL:3, 3XL:1, 5XL:2\",ki-071_1.jpg; ki-071_2.jpg; ki-071_3.jpg; ki-071_4.jpg; ki-071_5.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-zhuravliv-na-bilomu-foni\nКІ-072,Кімоно,Кімоно з принтом журавлів на темному фоні,350,\"L:1, XL:1, 2XL:1\",ki-072_1.jpg; ki-072_2.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-zhuravliv-na-temnomu-foni\nКІ-073,Кімоно,Довге кімоно з принтом червоного сонця на чорному тлі,350,XL:1,ki-073_1.jpg; ki-073_2.jpg; ki-073_3.jpg; ki-073_4.jpg,900,\"забезпечує комфорт і свободу рухів, а вільний крій підходить для повся\",кімоно поліестер з принтом,довге кімоно — ціна 350?,dovge-kimono-z-printom-chervonogo-soncya-na-chornomu-tli\nКІ-074,Кімоно,Кімоно чорне з черепом демона,350,\"L:1, XL:1, 2XL:2, 3XL:2, 5XL:2\",ki-074_1.jpg; ki-074_2.jpg,700,Поліестер,кімоно поліестер з принтом,прихований на сайті,kimono-chorne-z-cherepom-demona\nКІ-075,Кімоно,Кімоно біле з дівчиною в демонічній масці,350,\"3XL:1, 5XL:1\",ki-075_1.jpg; ki-075_2.jpg; ki-075_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-bile-z-divchinoyu-v-demonichnij-masci\nКІ-076,Кімоно,Кімоно червоне з драконом,350,3XL:1,ki-076_1.jpg; ki-076_2.jpg; ki-076_3.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-chervone-z-drakonom\nКІ-077,Кімоно,Кімоно з вовком червоне,350,M:1,ki-077_1.jpg; ki-077_2.jpg; ki-077_3.jpg; ki-077_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-vovkom-chervone\nКІ-078,Кімоно,Хаорі з драконом,350,\"M:3, L:4, 2XL:4, 3XL:2, 5XL:2\",ki-078_1.jpg; ki-078_2.jpg,600,Поліестер,кімоно поліестер з принтом,,haori-z-drakonom\nКІ-079,Кімоно,Кімоно з принтом золотого лиса на чорному фоні,350,\"M:2, L:2, XL:5, 2XL:3, 3XL:3, 4XL:3\",ki-079_1.jpg; ki-079_2.jpg; ki-079_3.jpg; ki-079_4.jpg,700,Поліестер,кімоно поліестер з принтом,,kimono-z-printom-zolotogo-lisa-na-chornomu-foni\nКІ-080,Кімоно,Кімоно чорне однотонне,450,\"XL:2, 2XL:1, 3XL:1\",ki-080_1.jpg; ki-080_2.jpg,1100,Матеріал: поліестер 63% бавовна 20% віскоза 17%,інше кімоно (однотонне),прихований на сайті,kimono-chorne-odnotonne-bavovnyane\nКІ-081,Кімоно,Кімоно червоне однотонне бавовняне,450,5XL:1,ki-081_1.jpg; ki-081_2.jpg,1100,Матеріал: поліестер 63% бавовна 20% віскоза 17%,інше кімоно (однотонне),прихований на сайті,kimono-chervone-odnotonne-bavovnyane\nКІ-082,Кімоно,Кімоно з квітами сакури,350,\"M:3, L:2, XL:2, 2XL:2, 3XL:1\",ki-082_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-kvitami-sakuri\nКІ-083,Кімоно,Кімоно з японським малюнком 'Демон',350,XL:2,ki-083_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-yaponskim-malyunkom-demon\nКІ-084,Кімоно,Кімоно з принтом Оні та дракона,350,\"L:1, XL:3, 2XL:2\",ki-084_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-printom-oni-ta-drakona\nКІ-085,Кімоно,Чоловічий кардиган кімоно з квітковою вишивкою,450,\"XS/S:4, S/M:1\",ki-085_1.jpg; ki-085_2.jpg,850,не вказана,інше кімоно (вишивка),,cholovichij-kardigan-kimono-z-kvitkovoyu-vishivkoyu\nКІ-086,Кімоно,Кімоно з етнічним орнаментом,350,L:1,ki-086_1.jpg; ki-086_2.jpg,1100,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-etnichnim-ornamentom\nКІ-087,Кімоно,Чоловіча кімоно-куртка в японському стилі,350,5XL:1,ki-087_1.jpg; ki-087_2.jpg,750,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovicha-kimono-kurtka-v-yaponskomu-stili\nКІ-088,Кімоно,Літній кімоно з вишуканими квітами сакури,350,\"M:2, L:1\",ki-088_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,litnij-kimono-z-vishukanimi-kvitami-sakuri\nКІ-089,Кімоно,Кімоно з хвильовим принтом,350,\"XL:1, 2XL:1\",ki-089_1.jpg; ki-089_2.jpg,800,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-hvilovim-printom\nКІ-090,Кімоно,Чорний кімоно кардиган,350,5XL:?,ki-090_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину; кількість невідома,chornij-kimono-kardigan\nКІ-091,Кімоно,Кімоно з японським малюнком,350,XL:1,ki-091_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-yaponskim-malyunkom\nКІ-092,Кімоно,Чоловічий кімоно з малюнком,350,XL:1,ki-092_1.jpg; ki-092_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovichij-kimono-z-malyunkom\nКІ-093,Кімоно,Анімешне кімоноз принтом персонажа,350,L:?,ki-093_1.jpg; ki-093_2.jpg; ki-093_3.jpg,600,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину; кількість невідома,animeshne-kimonoz-printom-personazha\nКІ-094,Кімоно,Кімоно з ілюстрацією журавля та хвиль,350,M:1,ki-094_1.jpg; ki-094_2.jpg,750,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-ilyustraciyeyu-zhuravlya-ta-hvil\nКІ-095,Кімоно,Кімоно з квітковим принтом,350,\"M:1, XL:1\",ki-095_1.jpg; ki-095_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-kvitkovim-printom\nКІ-096,Кімоно,Чоловіча кімоно-куртка з геометричним візерунком,350,L:1,ki-096_1.jpg; ki-096_2.jpg,1100,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovicha-kimono-kurtka-z-geometrichnim-vizerunkom\nКІ-097,Кімоно,Кімаоно з самураєм,350,L:1,ki-097_1.jpg,800,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimaono-z-samurayem\nКІ-098,Кімоно,Чоловічий кімоно з принтом,350,\"L:1, XL:1\",ki-098_1.jpg; ki-098_2.jpg; ki-098_3.jpg; ki-098_4.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovichij-kimono-z-printom\nКІ-099,Кімоно,\"Кімоно \"\"Wandering Witch: Elaina\"\"\",350,M:1,ki-099_1.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-wandering-witch-elaina\nКІ-100,Кімоно,Кімоно з хвильовим принтом,350,\"3XL:1, 5XL:1\",ki-100_1.jpg; ki-100_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-hvilovim-printom-c194\nКІ-101,Кімоно,Кімоно з японським малюнком,350,\"XL:1, 2XL:1\",ki-101_1.jpg,750,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-yaponskim-malyunkom1\nКІ-102,Кімоно,Чоловіча кімоно куртка з принтом бамбука,350,2XL:1,ki-102_1.jpg,950,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovicha-kimono-kurtka-z-printom-bambuka\nКІ-103,Кімоно,Традиційний японський кімоно-кардиган,350,2XL:1,ki-103_1.jpg,950,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,tradicijnij-yaponskij-kimono-kardigan\nКІ-104,Кімоно,Чоловічий кімоно в японському стилі,350,2XL:1,ki-104_1.jpg,950,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,cholovichij-kimono-v-yaponskomu-stili\nКІ-105,Кімоно,Кімоно в японському стилі,350,3XL:1,ki-105_1.jpg; ki-105_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-v-yaponskomu-stili\nКІ-106,Кімоно,Кімоно з карпами кой,350,2XL:1,ki-106_1.jpg; ki-106_2.jpg,700,не вказана,\"кімоно з принтом, тканина не вказана на сайті\",перевірити тканину,kimono-z-karpami-koj\nНБ-01,Набори,Набір з котом у квітах,700,3XL:1,nb-01_1.jpg; nb-01_2.jpg; nb-01_3.jpg,950,Поліестер,набір,,nabir-z-kotom-u-kvitah\nНБ-02,Набори,Набір кімоно з шортами рибка кої,700,3XL:1,nb-02_1.jpg; nb-02_2.jpg; nb-02_3.jpg; nb-02_4.jpg; nb-02_5.jpg,1200,Поліестер,набір,,nabir-kimono-z-shortami-ribka-koyi\nНБ-03,Набори,Набір чорний однотонний з білими хвилями,700,5XL:1,nb-03_1.jpg; nb-03_2.jpg; nb-03_3.jpg; nb-03_4.jpg; nb-03_5.jpg,1100,Поліестер,набір,,nabir-chornij-odnotonnij-z-bilimi-hvilyami\nНБ-04,Набори,Набір кімоно з шортами в японському стилі,700,\"L:2, 2XL:3, 3XL:4, 5XL:3\",nb-04_1.jpg; nb-04_2.jpg; nb-04_3.jpg; nb-04_4.jpg; nb-04_5.jpg,1200,Поліестер,набір,,nabir-kimono-z-shortami-v-yaponskomu-stili\nНБ-05,Набори,Кімоно з помаранчевим котом,700,\"L:1, XL:4, 2XL:4, 3XL:3\",nb-05_1.jpg,700/1100,Поліестер,набір,,nabir-shorti-i-kimono-z-pomaranchevij-kota\nНБ-06,Набори,Кімоно з драконом,700,\"L:1, XL:1, 2XL:1, 3XL:1, 5XL:2\",nb-06_1.jpg; nb-06_2.jpg; nb-06_3.jpg,700,не вказана,набір,,nabir-kimono-iz-shortami-z-poliesteru-z-printom-drakona\nНБ-07,Набори,Набір: кімоно з шортами з поліестеру з рибкою та хвилями,700,\"M:1, L:1, XL:2\",nb-07_1.jpg; nb-07_2.jpg; nb-07_3.jpg; nb-07_4.jpg,1100,Поліестер,набір,,nabir-kimono-z-shortami-z-poliesteru-z-ribkoyu-ta-hvilyami\nНБ-08,Набори,Набір: Кімоно з принтом хвиль та червоного сонця,700,XL:1,nb-08_1.jpg; nb-08_2.jpg; nb-08_3.jpg; nb-08_4.jpg; nb-08_5.jpg,1100,\"у, що забезпечує комфорт та довговічність\",набір,,nabir-kimono-z-printom-hvil-ta-chervonogo-soncya\nНБ-09,Набори,Набір кімоно з шортами з принтом лелек,700,\"L:1, XL:1, 2XL:2\",nb-09_1.jpg; nb-09_2.jpg; nb-09_3.jpg; nb-09_4.jpg; nb-09_5.jpg; nb-09_6.jpg,1100,\"у, що забезпечує максимальний комфорт у будь-яку пору року\",набір,,nabir-kimono-z-shortami-z-printom-lelek\nНБ-10,Набори,Набір кімоно з шортами червоний,700,L:2,nb-10_1.jpg; nb-10_2.jpg; nb-10_3.jpg; nb-10_4.jpg; nb-10_5.jpg; nb-10_6.jpg,1200,\"ів, цей комплект забезпечує максимальний комфорт і стиль\",набір,,nabir-kimono-z-shortami-v-yaponskomu-stili1\nНБ-11,Набори,Набір кімоно з шортами з принтом дракона,700,L:1,nb-11_1.jpg; nb-11_2.jpg; nb-11_3.jpg; nb-11_4.jpg; nb-11_5.jpg; nb-11_6.jpg,1100,\"ів, набір підходить для будь-якої пори року\",набір,прихований на сайті,nabir-kimono-z-shortami-z-printom-drakona\nНБ-12,Набори,Набір кімоно з шортами з принтом хвиль та дівчини,700,\"L:2, XL:2, 2XL:2\",nb-12_1.jpg; nb-12_2.jpg; nb-12_3.jpg; nb-12_4.jpg; nb-12_5.jpg; nb-12_6.jpg,1100,\"ів, цей набір ідеально підходить для повсякденного носіння, а також дл\",набір,прихований на сайті,nabir-kimono-z-shortami-z-printom-hvil-ta-divchini\nНБ-13,Набори,Набір кімоно з шортами з принтом птахів та сакури,700,\"M:5, L:5\",nb-13_1.jpg; nb-13_2.jpg; nb-13_3.jpg; nb-13_4.jpg; nb-13_5.jpg; nb-13_6.jpg,1200,Поліестер,набір,,nabir-kimono-z-shortami-z-printom-ptahiv-ta-sakuri\nНБ-14,Набори,Набір кімоно з шортами з принтом дракона та змієм,700,\"L:1, XL:3, 2XL:1, 3XL:2\",nb-14_1.jpg; nb-14_2.jpg; nb-14_3.jpg; nb-14_4.jpg; nb-14_5.jpg; nb-14_6.jpg,1100,Поліестер,набір,прихований на сайті,nabir-kimono-z-shortami-z-printom-drakona-ta-zmiyem\nНБ-15,Набори,Набір широкі бриджі та кімоно із самураєм червоного кольору,700,5XL:3,nb-15_1.jpg; nb-15_2.jpg; nb-15_3.jpg; nb-15_4.jpg; nb-15_5.jpg; nb-15_6.jpg,1100/1500,Поліестер,набір,,nabir-shiroki-bridzhi-ta-kimono-iz-samurayem-chervonogo-koloru\nНБ-16,Набори,Чорне кімоно в смужку,700,Один розмір:4,nb-16_1.jpg; nb-16_2.jpg; nb-16_3.jpg; nb-16_4.jpg; nb-16_5.jpg; nb-16_6.jpg,1100,коттон 70% віскоза 30%,набір,,chorne-kimono-v-smuzhku\nНБ-17,Набори,Чоловічий комплект з драконом,700,\"L:1, 3XL:1, 5XL:2\",nb-17_1.jpg; nb-17_2.jpg,1100,не вказана,набір,,cholovichij-komplekt-z-drakonom\nНБ-18,Набори,Літній комплект кімоно та шорти з котом-самураєм,700,\"L:1, XL:4, 2XL:2, 3XL:1\",nb-18_1.jpg; nb-18_2.jpg; nb-18_3.jpg,1100,не вказана,набір,,litnij-komplekt-kimono-ta-shorti-z-kotom-samurayem\nШТ-01,Штани та шорти,Чорні штани з вишивкою дракона,450,L:1,sht-01_1.jpg; sht-01_2.jpg; sht-01_3.jpg,1300,Поліестер,штани/шорти/бриджі,,chorni-shtani-z-vishivkoyu-drakona\nШТ-02,Штани та шорти,Бриджі у китайському стилі чорні,450,XL:1,sht-02_1.jpg; sht-02_2.jpg; sht-02_3.jpg,850,\"Бавовна 20%, Поліестер 80%\",штани/шорти/бриджі,,bridzhi-u-kitajskomu-stili-chorni\nШТ-03,Штани та шорти,Штани у китайському стилі під кімоно,450,5XL:1,sht-03_1.jpg; sht-03_2.jpg,1200,80% віскоза 20% змішана бавовна,штани/шорти/бриджі,,shtani-u-kitajskomu-stili-pid-kimono\nШТ-04,Штани та шорти,Бріджи под кимоно,450,\"M:1, L:1, 3XL:2, 5XL:2\",sht-04_1.jpg,800,\"у, ідеально доповнять будь-який традиційний японський образ\",штани/шорти/бриджі,,bridzhi-pod-kimono\nШТ-05,Штани та шорти,Шорти білі з принтом лиса,450,3XL:1,sht-05_1.jpg,650,\"у, ці шорти забезпечують комфорт і довговічність\",штани/шорти/бриджі,,shorti-bili-z-printom-lisa\nШТ-06,Штани та шорти,Бриджі чорні з хвилями,450,\"XL:1, 2XL:3\",sht-06_1.jpg; sht-06_2.jpg; sht-06_3.jpg,950,\"ів, що забезпечують зручність під час носіння, та доповнені унікальним\",штани/шорти/бриджі,прихований на сайті,bridzhi-chorni-z-hvilyami\nШТ-07,Штани та шорти,Бриджі чорні з жовтим орнаментом,450,\"L:1, XL:2\",sht-07_1.jpg; sht-07_2.jpg; sht-07_3.jpg; sht-07_4.jpg,950,\"у, бриджі забезпечують максимальний комфорт і свободу рухів\",штани/шорти/бриджі,,bridzhi-chorni-zhovtij-ornamentom\nШТ-08,Штани та шорти,Темно сині штани з принтом журавлів,450,5XL:2,sht-08_1.jpg; sht-08_2.jpg; sht-08_3.jpg,850,\"у, що забезпечує комфорт і зручність протягом дня\",штани/шорти/бриджі,,temno-sini-shtani-z-printom-zhuravliv\nШТ-09,Штани та шорти,Довгі чорні штани з принтом ієрогліфів,450,\"3XL:1, 5XL:1\",sht-09_1.jpg; sht-09_2.jpg,950,Поліестер,штани/шорти/бриджі,,dovgi-chorni-shtani-z-printom-iyeroglifiv\nШТ-10,Штани та шорти,Штани з японським принтом,450,\"M:1, XL:2, 2XL:2\",sht-10_1.jpg,800,не вказана,штани/шорти/бриджі,,shtani-z-yaponskim-printom-fca3\nШТ-11,Штани та шорти,Чорні штани з принтом дракона,450,\"L:1, 3XL:3, 5XL:2\",sht-11_1.jpg,950,не вказана,штани/шорти/бриджі,,chorni-shtani-z-printom-drakona\nШТ-12,Штани та шорти,Чоловічі шорти з принтом Кицуне та сакура,450,5XL:?,sht-12_1.jpg,600,не вказана,штани/шорти/бриджі,кількість невідома,cholovichi-shorti-z-printom-kicune-ta-sakura\nШТ-13,Штани та шорти,\"Чоловічі шорти з принтом \"\"Хвилі та нічне небо\"\"\",450,\"L:?, 3XL:?\",sht-13_1.jpg; sht-13_2.jpg,420,не вказана,штани/шорти/бриджі,кількість невідома,cholovichi-shorti-z-printom-hvili-ta-nichne-nebo\nІН-01,Інше,Футболка біла в китайському стилі,375,5XL:3,in-01_1.jpg; in-01_2.jpg; in-01_3.jpg; in-01_4.jpg; in-01_5.jpg,750,\"68% змішаний льон з бавовною, 32% поліестер\",50% від ціни сайту,прихований на сайті,futbolka-bila-v-kitajskomu-stili\nІН-02,Інше,Футболка сіра в китайському стилі,375,5XL:1,in-02_1.jpg; in-02_2.jpg; in-02_3.jpg; in-02_4.jpg; in-02_5.jpg,750,\"68% змішаний льон з бавовною, 32% поліестер\",50% від ціни сайту,прихований на сайті,futbolka-sira-v-kitajskomu-stili\nІН-03,Інше,Ланцюжок з дерев'яних намистин у буддійському стилі з підвіскою у формі клика,250,\"Жовтий:5, Білий:5, Коричневий:4\",in-03_1.jpg; in-03_2.jpg; in-03_3.jpg; in-03_4.jpg; in-03_5.jpg; in-03_6.jpg,500,не вказана,50% від ціни сайту,,lancyuzhok-z-derevyanih-namistin-u-buddijskomu-stili-z-pidviskoyu-u-formi-klika\nІН-04,Інше,Ланцюжок з дерев'яних намистин у буддійському стилі з підвіскою у формі клика,250,Один розмір:3,in-04_1.jpg; in-04_2.jpg; in-04_3.jpg; in-04_4.jpg,500,не вказана,50% від ціни сайту,прихований на сайті,lancyuzhok-z-derevyanih-namistin-u-buddijskomu-stili-z-pidviskoyu-u-formi-klika1\nІН-05,Інше,Ланцюжок з дерев'яними намистами в буддійському стилі з рибкою червоного кольору в якості кулона,250,Один розмір:3,in-05_1.jpg; in-05_2.jpg; in-05_3.jpg,500,не вказана,50% від ціни сайту,прихований на сайті,lancyuzhok-z-derevyanimi-namistami-v-buddijskomu-stili-z-ribkoyu-chervonogo-koloru-v-yakosti-kulona\nІН-06,Інше,Ланцюжок з дерев'яних намистин у буддійському стилі з підвіскою у формі клика,250,Один розмір:3,in-06_1.jpg; in-06_2.jpg; in-06_3.jpg; in-06_4.jpg,500,не вказана,50% від ціни сайту,,lancyuzhok-z-derevyanih-namistin-u-buddijskomu-stili-z-pidviskoyu-u-formi-klika2\nІН-07,Інше,Ланцюжок коричневий з кольоровим верхом,250,Один розмір:3,in-07_1.jpg; in-07_2.jpg; in-07_3.jpg,500,не вказана,50% від ціни сайту,,lancyuzhok-korichnevij-z-kolorovim-verhom\nІН-08,Інше,Пояс японський на ліпучці,325,\"Темно-синій:1, Сірий:2, Білий:5\",in-08_1.jpg; in-08_2.jpg; in-08_3.jpg,650,\"у, що добре тримає форму та підкреслює силует\",50% від ціни сайту,,poyas-yaponskij-na-lipuchci\nІН-09,Інше,\"Сорочка з принтом \"\"Котяча дівчинка\"\"\",325,\"S:1, M:1\",in-09_1.jpg; in-09_2.jpg,650,не вказана,50% від ціни сайту,,sorochka-z-printom-kotyacha-divchinka\nІН-10,Інше,Блакитна туніка з журавлями,475,L:1,in-10_1.jpg; in-10_2.jpg; in-10_3.jpg,950,не вказана,50% від ціни сайту,,blakitna-tunika-z-zhuravlyami\n";
+
+/* ===== ДАННЫЕ ===== */
+function parseCSV(text){
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; }
+      else f+=c;
+    } else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=""; }
+    else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=""; }
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+
+function isSize(s){ return /^(\d+|[0-9]*[XSML]+(\/[0-9]*[XSML]+)?)$/i.test(s); }
+function sizeKey(s){
+  if(/^\d+$/.test(s)) return [0,+s];
+  const i=SIZE_ORDER.indexOf(s.toUpperCase());
+  return [1, i<0 ? 99 : i, s];
+}
+function sortSizes(a,b){
+  const x=sizeKey(a), y=sizeKey(b);
+  for(let i=0;i<Math.max(x.length,y.length);i++){
+    if(x[i]===y[i]) continue;
+    return x[i] < y[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+function toItems(rows){
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  const col=(...ns)=>{ for(const n of ns){ const i=head.indexOf(n); if(i>=0) return i; } return -1; };
+  const C={art:col("артикул"),cat:col("категорія","категория"),name:col("назва","название"),price:col("ціна","цена"),sizes:col("розміри","размеры"),photo:col("фото")};
+  return rows.slice(1).map(r=>{
+    const get=k=>C[k]<0?"":(r[C[k]]||"").trim();
+    const sizes=get("sizes").split(/[,;]/).map(s=>s.trim()).filter(Boolean).map(s=>{
+      const [sz,qty]=s.split(":").map(x=>x.trim());
+      return {size:sz, qty: qty===undefined ? 1 : (parseInt(qty,10)||0)};
+    }).filter(s=>s.size && s.qty>0).sort((a,b)=>sortSizes(a.size,b.size));
+    const photos=get("photo").split(/[;\n]/).map(s=>s.trim()).filter(Boolean)
+      .map(p=>/^https?:\/\//.test(p)?p:CONFIG.photosPath+p);
+    return {art:get("art"),cat:get("cat"),name:get("name"),price:get("price"),sizes,photos};
+  }).filter(it=>it.art && it.sizes.length);
+}
+
+/* заглушки вместо фото для демо */
+function swatch(name){
+  const n=name.toLowerCase();
+  if(n.includes("бел")||n.includes("біл")) return "#ece6db";
+  if(n.includes("чёрн")||n.includes("черн")) return "#2a2724";
+  if(n.includes("син")) return "#2d4b8e";
+  if(n.includes("сер")||n.includes("сір")) return "#9b968e";
+  if(n.includes("красн")||n.includes("червон")) return "#a3322a";
+  return "#c9b99a";
+}
+function placeholder(it,n){
+  const bg=swatch(it.name), dark=["#2a2724","#2d4b8e","#a3322a"].includes(bg);
+  const fg=dark?"#ffffff":"#1d1b19";
+  const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="${bg}"/>`+
+    `<rect x="120" y="110" width="160" height="180" rx="10" fill="none" stroke="${fg}" stroke-opacity=".35" stroke-width="3"/>`+
+    `<text x="200" y="215" text-anchor="middle" font-family="Arial" font-size="26" fill="${fg}" fill-opacity=".8">${esc(it.art)}</text>`+
+    `<text x="200" y="335" text-anchor="middle" font-family="Arial" font-size="16" fill="${fg}" fill-opacity=".6">фото ${n}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+
+/* ===== ИНТЕРФЕЙС ===== */
+const ALL="Усі";
+let ITEMS=[], state={cat:ALL, size:ALL, q:""};
+const chosen=new Map();
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+
+function chipRow(rowId, values, key){
+  const row=$(rowId);
+  [...row.querySelectorAll(".chip")].forEach(c=>c.remove());
+  [ALL,...values].forEach(v=>{
+    const b=el("button","chip",v);
+    b.setAttribute("aria-pressed", String(state[key]===v));
+    b.onclick=()=>{ state[key]=v; if(key==="cat") state.size=ALL; render(); };
+    row.appendChild(b);
+  });
+}
+
+/* ===== КОШИК ===== */
+let CART=[]; // {art,size,qty}
+try{ CART=JSON.parse(localStorage.getItem("cart")||"[]"); }catch(e){ CART=[]; }
+function saveCart(){ try{ localStorage.setItem("cart",JSON.stringify(CART)); }catch(e){} }
+const byArt=a=>ITEMS.find(i=>i.art===a);
+function stockOf(art,size){ const it=byArt(art); const s=it&&it.sizes.find(x=>x.size===size); return s?s.qty:0; }
+function cleanCart(){ CART=CART.filter(l=>stockOf(l.art,l.size)>0).map(l=>({...l,qty:Math.min(l.qty,stockOf(l.art,l.size))})); }
+function inCart(art,size){ const l=CART.find(x=>x.art===art&&x.size===size); return l?l.qty:0; }
+function addToCart(art,size){
+  const l=CART.find(x=>x.art===art&&x.size===size);
+  if(l){ if(l.qty<stockOf(art,size)) l.qty++; else return false; } else CART.push({art,size,qty:1});
+  saveCart(); drawCart(); return true;
+}
+function cartTotal(){ return CART.reduce((s,l)=>s+(parseFloat(byArt(l.art).price)||0)*l.qty,0); }
+function cartCount(){ return CART.reduce((s,l)=>s+l.qty,0); }
+function sizeLabel(size){ return isSize(size)?`розмір ${size}`:size; }
+function orderText(){
+  const lines=CART.map((l,i)=>{ const it=byArt(l.art);
+    return `${i+1}. ${it.art} — ${it.name}, ${sizeLabel(l.size)}, ${l.qty} шт. × ${it.price} ${CONFIG.currency}`; });
+  return `Добрий день! Хочу замовити:\n${lines.join("\n")}\nРазом: ${cartTotal()} ${CONFIG.currency}`;
+}
+function drawCart(){
+  const n=cartCount(), t=cartTotal(), need=CONFIG.minOrder-t;
+  $("cartbar").hidden = n===0;
+  $("cartsum").innerHTML="";
+  $("cartsum").append(el("b",null,`${t} ${CONFIG.currency}`), document.createTextNode(` · ${n} шт.`));
+  if(need>0) $("cartsum").append(el("div","need",`До мінімального замовлення: ще ${need} ${CONFIG.currency}`));
+  const box=$("lines"); box.innerHTML="";
+  CART.forEach(l=>{
+    const it=byArt(l.art), row=el("div","line");
+    const img=el("img"); img.src=it.photos[0]||placeholder(it,1); img.alt="";
+    const t2=el("div","t"); t2.append(el("div",null,`${it.art} · ${it.name}`), el("small",null,`${sizeLabel(l.size)} · ${it.price} ${CONFIG.currency}`));
+    const q=el("div","qty"), minus=el("button",null,"−"), num=el("span",null,String(l.qty)), plus=el("button",null,"+");
+    minus.onclick=()=>{ l.qty--; if(l.qty<=0) CART=CART.filter(x=>x!==l); saveCart(); drawCart(); render(); };
+    plus.disabled = l.qty>=stockOf(l.art,l.size);
+    plus.onclick=()=>{ addToCart(l.art,l.size); render(); };
+    q.append(minus,num,plus); row.append(img,t2,q); box.appendChild(row);
+  });
+  if(!CART.length) box.appendChild(el("p","hint","Кошик порожній."));
+  $("tot").textContent=`${t} ${CONFIG.currency}`;
+  const ok = n>0 && need<=0, btn=$("orderBtn");
+  $("minmsg").textContent = ok ? "" : `Мінімальне замовлення — ${CONFIG.minOrder} ${CONFIG.currency}. Додайте товарів ще на ${Math.max(need,0)} ${CONFIG.currency}.`;
+  btn.classList.toggle("off",!ok); $("copyBtn").disabled=!ok;
+  if(ok) btn.href=`https://t.me/${CONFIG.telegram}?text=${encodeURIComponent(orderText())}`; else btn.removeAttribute("href");
+  $("copied").textContent="";
+}
+
+function card(it){
+  const c=el("article","card");
+  const wrap=el("div","photos-wrap"), ph=el("div","photos");
+  const pics=it.photos.length?it.photos:[placeholder(it,1),placeholder(it,2)];
+  pics.forEach((src,i)=>{
+    const img=el("img"); img.src=src; img.loading="lazy"; img.alt=`${it.art}, фото ${i+1}`;
+    img.onclick=()=>{ $("lb").querySelector("img").src=src; $("lb").classList.add("open"); };
+    ph.appendChild(img);
+  });
+  wrap.appendChild(ph);
+  if(pics.length>1){
+    const cnt=el("span","count",`1 / ${pics.length}`); wrap.appendChild(cnt);
+    ph.addEventListener("scroll",()=>{ cnt.textContent=`${Math.round(ph.scrollLeft/ph.clientWidth)+1} / ${pics.length}`; },{passive:true});
+  }
+  c.appendChild(wrap);
+
+  const b=el("div","body");
+  const top=el("div","top"), left=el("div");
+  left.append(el("div","art",it.art), el("div","name",it.name), el("div","cat",it.cat));
+  top.append(left, el("div","price",`${it.price} ${CONFIG.currency}`));
+  b.appendChild(top);
+
+  b.appendChild(el("div","hint","В наявності:"));
+  const sz=el("div","sizes");
+  if(state.size!==ALL && it.sizes.some(s=>s.size===state.size) && !chosen.has(it.art)) chosen.set(it.art,state.size);
+  const btn=el("button","btn"), note=el("div","added");
+  btn.type="button";
+  function update(){
+    const s=chosen.get(it.art);
+    [...sz.children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.size===s)));
+    const full = s && inCart(it.art,s)>=stockOf(it.art,s);
+    btn.classList.toggle("off", !s || full);
+    btn.textContent = !s ? "Оберіть розмір" : full ? "Усі в кошику" : (isSize(s)?`У кошик, розмір ${s}`:`У кошик: ${s}`);
+  }
+  it.sizes.forEach(s=>{
+    const x=el("button","size",s.size); x.dataset.size=s.size; x.type="button";
+    if(s.qty===1) x.appendChild(el("small",null,"останній"));
+    x.onclick=()=>{ chosen.set(it.art,s.size); note.textContent=""; update(); };
+    sz.appendChild(x);
+  });
+  b.appendChild(sz);
+  btn.onclick=()=>{ const s=chosen.get(it.art); if(s && addToCart(it.art,s)){ note.textContent=`Додано в кошик (${inCart(it.art,s)} шт.)`; update(); } };
+  const act=el("div","actions"); act.append(btn);
+  b.append(act,note);
+  update();
+  c.appendChild(b);
+  return c;
+}
+
+function render(){
+  const cats=[...new Set(ITEMS.map(i=>i.cat))].sort((a,b)=>{
+    const x=CAT_ORDER.indexOf(a), y=CAT_ORDER.indexOf(b);
+    return (x<0?99:x)-(y<0?99:y) || a.localeCompare(b,"ru");
+  });
+  chipRow("cats",cats,"cat");
+  const inCat=ITEMS.filter(i=>state.cat===ALL||i.cat===state.cat);
+  const sizes=[...new Set(inCat.flatMap(i=>i.sizes.map(s=>s.size)))].filter(isSize).sort(sortSizes);
+  if(state.size!==ALL && !sizes.includes(state.size)) state.size=ALL;
+  chipRow("sizes",sizes,"size");
+
+  const LAT={a:"а",b:"в",c:"с",e:"е",h:"н",i:"и",k:"к",m:"м",o:"о",p:"р",t:"т",x:"х",y:"у"};
+  const norm=s=>s.toLowerCase().replace(/[abcehikmoptxy]/g,c=>LAT[c]).replace(/[ёє]/g,"е").replace(/[іїы]/g,"и").replace(/[\s\-–—]/g,"");
+  const q=norm(state.q);
+  const list=inCat.filter(i=>
+    (state.size===ALL||i.sizes.some(s=>s.size===state.size)) &&
+    (!q || norm(`${i.art} ${i.name} ${i.cat}`).includes(q)));
+
+  const grid=$("grid"); grid.innerHTML="";
+  if(!list.length) grid.appendChild(el("p","empty","Нічого не знайдено. Спробуйте інший розмір або категорію."));
+  list.forEach(i=>grid.appendChild(card(i)));
+  $("info").textContent=`Моделей у наявності: ${list.length}. Якщо розміру немає в списку — він закінчився.`;
+}
+
+async function load(){
+  document.title=CONFIG.title; $("title").textContent=CONFIG.title;
+  let csv=DEMO_CSV;
+  if(CONFIG.sheetCsvUrl){
+    try{
+      const r=await fetch(CONFIG.sheetCsvUrl+(CONFIG.sheetCsvUrl.includes("?")?"&":"?")+"t="+Date.now());
+      if(!r.ok) throw new Error(r.status);
+      csv=await r.text();
+    }catch(e){ $("info").textContent="Не вдалося завантажити каталог. Оновіть сторінку за хвилину."; return; }
+  }
+  ITEMS=toItems(parseCSV(csv));
+  cleanCart(); saveCart();
+  render(); drawCart();
+}
+
+$("q").addEventListener("input",e=>{ state.q=e.target.value; render(); });
+$("lb").onclick=()=>$("lb").classList.remove("open");
+$("minTxt").textContent=CONFIG.minOrder;
+$("cartbar").onclick=()=>{ drawCart(); $("panel").classList.add("open"); };
+$("close").onclick=()=>$("panel").classList.remove("open");
+$("panel").onclick=e=>{ if(e.target.id==="panel") $("panel").classList.remove("open"); };
+$("copyBtn").onclick=async()=>{
+  const t=orderText();
+  try{ await navigator.clipboard.writeText(t); $("copied").textContent="Текст замовлення скопійовано — надішліть його @"+CONFIG.telegram; }
+  catch(e){ $("copied").textContent=t; }
+};
+load();
+</script>
+</body>
+</html>
