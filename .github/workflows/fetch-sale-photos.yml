@@ -1,0 +1,44 @@
+name: Fetch sale photos
+
+on:
+  push:
+    paths:
+      - sale/photo-urls.txt
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ImageMagick
+        run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+
+      - name: Download and resize photos
+        run: |
+          mkdir -p sale/photos
+          : > sale/photos/failed.txt
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            [ -f "sale/photos/$name" ] && continue
+            if curl -fsSL --retry 3 --max-time 60 "$url" -o /tmp/img; then
+              convert /tmp/img[0] -auto-orient -resize '1200x1200>' -background white -flatten -quality 85 "sale/photos/$name" \
+                || echo "$name $url (convert)" >> sale/photos/failed.txt
+            else
+              echo "$name $url (download)" >> sale/photos/failed.txt
+            fi
+          done < sale/photo-urls.txt
+          echo "Downloaded: $(ls sale/photos/*.jpg | wc -l)"
+          echo "Failed: $(wc -l < sale/photos/failed.txt)"
+
+      - name: Commit photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sale/photos
+          git diff --cached --quiet || git commit -m "Add sale photos from the old site"
+          git push
