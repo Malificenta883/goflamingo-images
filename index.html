@@ -81,6 +81,15 @@ body{padding-bottom:84px}
 .qty button:disabled{opacity:.35}
 .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin:14px 0 4px}
 .minmsg{font-size:13px;color:var(--accent);margin:0 0 10px}
+.sizelink{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.hintrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:-4px}
+.hintrow .sizelink{font-size:12px}
+.guide h3{font-size:16px;margin:18px 0 6px}
+.guide p{font-size:14px;margin:6px 0;color:var(--ink)}
+.guide .note{color:var(--muted)}
+.guide table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+.guide th,.guide td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
+.guide th{background:var(--soft);font-weight:600}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
 
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
@@ -98,6 +107,7 @@ body{padding-bottom:84px}
     <li><b>3</b>«Замовити» — відкриється Telegram з готовим повідомленням</li>
     <li><b>4</b>Отримайте реквізити та оплатіть</li>
   </ul>
+  <p style="margin:10px 0 0"><button class="sizelink" type="button" id="openSizes">Розмірна сітка: як обрати розмір</button></p>
 </header>
 <p class="demo" id="demo" hidden>Попередній перегляд: дані з вигрузки сайту, ще не перевірені.</p>
 
@@ -111,6 +121,37 @@ body{padding-bottom:84px}
 <main id="grid"></main>
 
 <div class="lightbox" id="lb"><img alt=""></div>
+
+<div class="panel" id="sizesPanel"><div class="sheet guide">
+  <h2>Розмірна сітка <button type="button" id="closeSizes" aria-label="Закрити">×</button></h2>
+
+  <h3>Кімоно</h3>
+  <p>Основні розміри: M, L, XL, 2XL. Окремі моделі мають 3XL, 4XL, 5XL.</p>
+  <p>При худорлявій статурі підходять за зростом:</p>
+  <table>
+    <tr><th>Розмір</th><th>Зріст</th></tr>
+    <tr><td>M</td><td>155–165 см</td></tr>
+    <tr><td>L</td><td>160–170 см</td></tr>
+    <tr><td>XL</td><td>170–180 см</td></tr>
+    <tr><td>2XL</td><td>175–185 см</td></tr>
+    <tr><td>3XL</td><td>180–190 см</td></tr>
+    <tr><td>5XL</td><td>190–200 см</td></tr>
+  </table>
+  <p>Якщо у вас більша вага або широкі плечі, ці ж розміри підходять на менший зріст.</p>
+  <p class="note">Приклад: розмір XL на зріст 170 см і вагу 56 кг сидить як великий оверсайз, рукава майже до долоні.</p>
+
+  <h3>Брюки, бріджі, шаровари</h3>
+  <table>
+    <tr><th>Розмір</th><th>Зріст</th><th>Вага</th></tr>
+    <tr><td>M</td><td>до 165 см</td><td>до 50 кг</td></tr>
+    <tr><td>L</td><td>до 170 см</td><td>50–55 кг</td></tr>
+    <tr><td>XL</td><td>до 175 см</td><td>55–60 кг</td></tr>
+    <tr><td>2XL</td><td>до 180 см</td><td>60–70 кг</td></tr>
+    <tr><td>3XL</td><td>до 185 см</td><td>70–80 кг</td></tr>
+  </table>
+
+  <p class="note">Сумніваєтесь щодо розміру? Напишіть у Telegram свій зріст і вагу, коли оформлюватимете замовлення.</p>
+</div></div>
 
 <div class="cartbar" id="cartbar" hidden>
   <div class="sum" id="cartsum"></div>
@@ -302,7 +343,9 @@ function card(it){
   top.append(left, el("div","price",`${it.price} ${CONFIG.currency}`));
   b.appendChild(top);
 
-  b.appendChild(el("div","hint","В наявності:"));
+  const hr=el("div","hintrow"), sl=el("button","sizelink","Як обрати розмір?");
+  sl.type="button"; sl.onclick=openSizes;
+  hr.append(el("div","hint","В наявності:"), sl); b.appendChild(hr);
   const sz=el("div","sizes");
   if(state.size!==ALL && it.sizes.some(s=>s.size===state.size) && !chosen.has(it.art)) chosen.set(it.art,state.size);
   const btn=el("button","btn"), note=el("div","added");
@@ -371,6 +414,11 @@ async function load(){
 $("q").addEventListener("input",e=>{ state.q=e.target.value; render(); });
 $("lb").onclick=()=>$("lb").classList.remove("open");
 $("minTxt").textContent=CONFIG.minOrder;
+function openSizes(){ $("sizesPanel").classList.add("open"); }
+$("openSizes").onclick=openSizes;
+$("closeSizes").onclick=()=>$("sizesPanel").classList.remove("open");
+$("sizesPanel").onclick=e=>{ if(e.target.id==="sizesPanel") $("sizesPanel").classList.remove("open"); };
+if(location.hash==="#rozmir") openSizes();
 $("cartbar").onclick=()=>{ drawCart(); $("panel").classList.add("open"); };
 $("close").onclick=()=>$("panel").classList.remove("open");
 $("panel").onclick=e=>{ if(e.target.id==="panel") $("panel").classList.remove("open"); };
