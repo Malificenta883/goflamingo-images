@@ -123,7 +123,7 @@ body{padding-bottom:84px}
 </header>
 <section class="promo"><div class="promo-in">
   <h2>❄ Зимова казка</h2>
-  <p>Візьміть <b>2 кімоно з добірки</b> — і мінус <b>100 грн</b> від замовлення.</p>
+  <p>Кожні <b>2 кімоно з добірки</b> — мінус <b>100 грн</b>. 4 кімоно — мінус 200, 6 — мінус 300.</p>
   <button type="button" id="promoBtn">Показати добірку</button>
 </div></section>
 <p class="demo" id="demo" hidden>Попередній перегляд: дані з вигрузки сайту, ще не перевірені.</p>
@@ -311,7 +311,7 @@ function addToCart(art,size){
 }
 function cartSubtotal(){ return CART.reduce((s,l)=>s+(parseFloat(byArt(l.art).price)||0)*l.qty,0); }
 function promoCount(){ return CART.reduce((s,l)=>s+(isPromo(l.art)?l.qty:0),0); }
-function cartDiscount(){ return promoCount()>=CONFIG.promo.minItems ? CONFIG.promo.discount : 0; }
+function cartDiscount(){ return Math.floor(promoCount()/CONFIG.promo.minItems)*CONFIG.promo.discount; }
 function cartTotal(){ return cartSubtotal()-cartDiscount(); }
 function cartCount(){ return CART.reduce((s,l)=>s+l.qty,0); }
 function sizeLabel(size){ return isSize(size)?`розмір ${size}`:size; }
@@ -325,7 +325,9 @@ function orderText(){
 function drawCart(){
   const n=cartCount(), t=cartTotal(), need=CONFIG.minOrder-cartSubtotal(), d=cartDiscount(), pc=promoCount();
   const pleft=CONFIG.promo.minItems-pc;
+  const odd = pc % CONFIG.promo.minItems;
   const ptxt = d ? `❄ Знижка «${CONFIG.promo.name}» −${d} ${CONFIG.currency}` : pc>0 ? `❄ Ще ${pleft} кімоно з добірки — і мінус ${CONFIG.promo.discount} ${CONFIG.currency}` : "";
+  const ptxt2 = odd ? `❄ Додайте ще ${CONFIG.promo.minItems-odd} кімоно з добірки — і ще мінус ${CONFIG.promo.discount} ${CONFIG.currency}` : "";
   $("cartbar").hidden = n===0;
   $("cartsum").innerHTML="";
   $("cartsum").append(el("b",null,`${t} ${CONFIG.currency}`), document.createTextNode(` · ${n} шт.`));
@@ -345,7 +347,7 @@ function drawCart(){
   if(!CART.length) box.appendChild(el("p","hint","Кошик порожній."));
   $("tot").textContent=`${t} ${CONFIG.currency}`;
   $("disc").hidden=!d; $("discSum").textContent=`${d} ${CONFIG.currency}`;
-  $("phint").textContent = (!d && pc>0) ? ptxt : "";
+  $("phint").textContent = (!d && pc>0) ? ptxt : (d ? ptxt2 : "");
   const ok = n>0 && need<=0, btn=$("orderBtn");
   $("minmsg").textContent = ok ? "" : `Мінімальне замовлення — ${CONFIG.minOrder} ${CONFIG.currency}. Додайте товарів ще на ${Math.max(need,0)} ${CONFIG.currency}.`;
   btn.classList.toggle("off",!ok); $("copyBtn").disabled=!ok;
