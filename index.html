@@ -92,6 +92,18 @@ body{padding-bottom:84px}
 .guide th{background:var(--soft);font-weight:600}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
 
+.promo{max-width:1100px;margin:6px auto 12px;padding:0 16px}
+.promo-in{position:relative;overflow:hidden;border-radius:16px;padding:18px 20px;color:#fff;
+  background:linear-gradient(135deg,#0b3d91 0%,#1565c0 45%,#4fc3f7 100%);box-shadow:0 6px 18px rgba(11,61,145,.25)}
+.promo-in::after{content:"❄ ❅ ❆ ❄ ❅";position:absolute;right:-6px;top:-4px;font-size:46px;opacity:.18;letter-spacing:6px;pointer-events:none}
+.promo h2{margin:0 0 4px;font-size:28px;letter-spacing:.01em}
+.promo p{margin:0 0 12px;font-size:17px;line-height:1.35}
+.promo p b{background:#fff;color:#0b3d91;padding:1px 8px;border-radius:6px;white-space:nowrap}
+.promo button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;color:#0b3d91}
+.pbadge{position:absolute;left:8px;top:8px;background:#1565c0;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.disc{display:flex;justify-content:space-between;font-size:15px;color:#1565c0;font-weight:600;margin:12px 0 -6px}
+.phint{font-size:13px;color:#1565c0;margin:8px 0 0}
+.cartbar .ph{color:#90caf9;font-size:12px}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
 .lightbox.open{display:flex}
 .lightbox img{max-width:100%;max-height:100%}
@@ -109,6 +121,11 @@ body{padding-bottom:84px}
   </ul>
   <p style="margin:10px 0 0"><button class="sizelink" type="button" id="openSizes">Розмірна сітка: як обрати розмір</button></p>
 </header>
+<section class="promo"><div class="promo-in">
+  <h2>❄ Зимова казка</h2>
+  <p>Візьміть <b>2 кімоно з добірки</b> — і мінус <b>100 грн</b> від замовлення.</p>
+  <button type="button" id="promoBtn">Показати добірку</button>
+</div></section>
 <p class="demo" id="demo" hidden>Попередній перегляд: дані з вигрузки сайту, ще не перевірені.</p>
 
 <div class="bar"><div class="bar-in">
@@ -160,7 +177,9 @@ body{padding-bottom:84px}
 <div class="panel" id="panel"><div class="sheet">
   <h2>Ваше замовлення <button type="button" id="close" aria-label="Закрити">×</button></h2>
   <div id="lines"></div>
+  <div class="disc" id="disc" hidden><span>Знижка «Зимова казка»</span><span>−<span id="discSum"></span></span></div>
   <div class="total"><span>Разом</span><span id="tot"></span></div>
+  <p class="phint" id="phint"></p>
   <p class="minmsg" id="minmsg"></p>
   <div class="actions"><a class="btn" id="orderBtn" target="_blank" rel="noopener">Замовити в Telegram</a>
     <button class="copy" type="button" id="copyBtn">Копіювати</button></div>
@@ -176,8 +195,11 @@ const CONFIG = {
   telegram: "Malificentacc",   // username в Telegram без @
   currency: "грн",
   minOrder: 700,                // мінімальна сума замовлення
-  photosPath: "sale/photos/"         // папка с фото в репозитории
+  photosPath: "sale/photos/",        // папка с фото в репозитории
+  promo: { name:"Зимова казка", minItems:2, discount:100,
+    arts:["КІ-001","КІ-002","КІ-003","КІ-004","КІ-005","КІ-012","КІ-013","КІ-038","КІ-107"] }
 };
+const isPromo=a=>CONFIG.promo.arts.includes(a);
 const CAT_ORDER = ["Кімоно", "Набори", "Штани та шорти", "Інше"];
 const SIZE_ORDER = ["XXS","XS","XS/S","S","S/M","M","M/L","L","XL","2XL","XXL","3XL","XXXL","4XL","5XL","6XL"];
 
@@ -258,7 +280,7 @@ function placeholder(it,n){
 
 /* ===== ИНТЕРФЕЙС ===== */
 const ALL="Усі";
-let ITEMS=[], state={cat:ALL, size:ALL, q:""};
+let ITEMS=[], state={cat:ALL, size:ALL, q:"", promo:false};
 const chosen=new Map();
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
@@ -287,20 +309,28 @@ function addToCart(art,size){
   if(l){ if(l.qty<stockOf(art,size)) l.qty++; else return false; } else CART.push({art,size,qty:1});
   saveCart(); drawCart(); return true;
 }
-function cartTotal(){ return CART.reduce((s,l)=>s+(parseFloat(byArt(l.art).price)||0)*l.qty,0); }
+function cartSubtotal(){ return CART.reduce((s,l)=>s+(parseFloat(byArt(l.art).price)||0)*l.qty,0); }
+function promoCount(){ return CART.reduce((s,l)=>s+(isPromo(l.art)?l.qty:0),0); }
+function cartDiscount(){ return promoCount()>=CONFIG.promo.minItems ? CONFIG.promo.discount : 0; }
+function cartTotal(){ return cartSubtotal()-cartDiscount(); }
 function cartCount(){ return CART.reduce((s,l)=>s+l.qty,0); }
 function sizeLabel(size){ return isSize(size)?`розмір ${size}`:size; }
 function orderText(){
   const lines=CART.map((l,i)=>{ const it=byArt(l.art);
     return `${i+1}. ${it.art} — ${it.name}, ${sizeLabel(l.size)}, ${l.qty} шт. × ${it.price} ${CONFIG.currency}`; });
-  return `Добрий день! Хочу замовити:\n${lines.join("\n")}\nРазом: ${cartTotal()} ${CONFIG.currency}`;
+  const d=cartDiscount();
+  const disc=d?`\nЗнижка «${CONFIG.promo.name}»: −${d} ${CONFIG.currency}`:"";
+  return `Добрий день! Хочу замовити:\n${lines.join("\n")}${disc}\nРазом: ${cartTotal()} ${CONFIG.currency}`;
 }
 function drawCart(){
-  const n=cartCount(), t=cartTotal(), need=CONFIG.minOrder-t;
+  const n=cartCount(), t=cartTotal(), need=CONFIG.minOrder-cartSubtotal(), d=cartDiscount(), pc=promoCount();
+  const pleft=CONFIG.promo.minItems-pc;
+  const ptxt = d ? `❄ Знижка «${CONFIG.promo.name}» −${d} ${CONFIG.currency}` : pc>0 ? `❄ Ще ${pleft} кімоно з добірки — і мінус ${CONFIG.promo.discount} ${CONFIG.currency}` : "";
   $("cartbar").hidden = n===0;
   $("cartsum").innerHTML="";
   $("cartsum").append(el("b",null,`${t} ${CONFIG.currency}`), document.createTextNode(` · ${n} шт.`));
   if(need>0) $("cartsum").append(el("div","need",`До мінімального замовлення: ще ${need} ${CONFIG.currency}`));
+  if(ptxt) $("cartsum").append(el("div","ph",ptxt));
   const box=$("lines"); box.innerHTML="";
   CART.forEach(l=>{
     const it=byArt(l.art), row=el("div","line");
@@ -314,6 +344,8 @@ function drawCart(){
   });
   if(!CART.length) box.appendChild(el("p","hint","Кошик порожній."));
   $("tot").textContent=`${t} ${CONFIG.currency}`;
+  $("disc").hidden=!d; $("discSum").textContent=`${d} ${CONFIG.currency}`;
+  $("phint").textContent = (!d && pc>0) ? ptxt : "";
   const ok = n>0 && need<=0, btn=$("orderBtn");
   $("minmsg").textContent = ok ? "" : `Мінімальне замовлення — ${CONFIG.minOrder} ${CONFIG.currency}. Додайте товарів ще на ${Math.max(need,0)} ${CONFIG.currency}.`;
   btn.classList.toggle("off",!ok); $("copyBtn").disabled=!ok;
@@ -331,6 +363,7 @@ function card(it){
     ph.appendChild(img);
   });
   wrap.appendChild(ph);
+  if(isPromo(it.art)) wrap.appendChild(el("span","pbadge",`❄ ${CONFIG.promo.name}`));
   if(pics.length>1){
     const cnt=el("span","count",`1 / ${pics.length}`); wrap.appendChild(cnt);
     ph.addEventListener("scroll",()=>{ cnt.textContent=`${Math.round(ph.scrollLeft/ph.clientWidth)+1} / ${pics.length}`; },{passive:true});
@@ -387,6 +420,7 @@ function render(){
   const norm=s=>s.toLowerCase().replace(/[abcehikmoptxy]/g,c=>LAT[c]).replace(/[ёє]/g,"е").replace(/[іїы]/g,"и").replace(/[\s\-–—]/g,"");
   const q=norm(state.q);
   const list=inCat.filter(i=>
+    (!state.promo||isPromo(i.art)) &&
     (state.size===ALL||i.sizes.some(s=>s.size===state.size)) &&
     (!q || norm(`${i.art} ${i.name} ${i.cat}`).includes(q)));
 
@@ -394,6 +428,7 @@ function render(){
   if(!list.length) grid.appendChild(el("p","empty","Нічого не знайдено. Спробуйте інший розмір або категорію."));
   list.forEach(i=>grid.appendChild(card(i)));
   $("info").textContent=`Моделей у наявності: ${list.length}. Якщо розміру немає в списку — він закінчився.`;
+  $("promoBtn").textContent = state.promo ? "Показати весь каталог" : "Показати добірку";
 }
 
 async function load(){
@@ -411,6 +446,7 @@ async function load(){
   render(); drawCart();
 }
 
+$("promoBtn").onclick=()=>{ state.promo=!state.promo; if(state.promo){ state.cat=ALL; } render(); document.querySelector(".bar").scrollIntoView({behavior:"smooth"}); };
 $("q").addEventListener("input",e=>{ state.q=e.target.value; render(); });
 $("lb").onclick=()=>$("lb").classList.remove("open");
 $("minTxt").textContent=CONFIG.minOrder;
