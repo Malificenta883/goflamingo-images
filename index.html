@@ -205,7 +205,7 @@ const CONFIG = {
 const isPromo=a=>CONFIG.promo.arts.includes(a);
 // Добірки без знижки: лише кнопка-фільтр і мітка на картці
 const COLLECTIONS=[
-  {key:"fox", label:"🦊 Лис", arts:["КІ-012","КІ-013","КІ-018","КІ-029","КІ-034","КІ-036","КІ-079","ШТ-12"]}
+  {key:"fox", label:"🦊 Лис", arts:["КІ-012","КІ-013","КІ-018","КІ-029","КІ-034","КІ-036","КІ-079","КІ-109","ШТ-12"]}
 ];
 const inColl=(key,a)=> key==="winter" ? isPromo(a) : (COLLECTIONS.find(c=>c.key===key)?.arts.includes(a));
 const CAT_ORDER = ["Кімоно", "Набори", "Штани та шорти", "Інше"];
