@@ -101,6 +101,7 @@ body{padding-bottom:84px}
 .promo p b{background:#fff;color:#0b3d91;padding:1px 8px;border-radius:6px;white-space:nowrap}
 .promo button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;color:#0b3d91}
 .badges{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+.fbadge.dragon{background:#2b8a3e}
 .fbadge{background:#e8590c;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .pbadge{background:#1565c0;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .disc{display:flex;justify-content:space-between;font-size:15px;color:#1565c0;font-weight:600;margin:12px 0 -6px}
@@ -205,7 +206,8 @@ const CONFIG = {
 const isPromo=a=>CONFIG.promo.arts.includes(a);
 // Добірки без знижки: лише кнопка-фільтр і мітка на картці
 const COLLECTIONS=[
-  {key:"fox", label:"🦊 Лис", arts:["КІ-012","КІ-013","КІ-018","КІ-029","КІ-034","КІ-036","КІ-079","КІ-109","ШТ-12"]}
+  {key:"fox", label:"🦊 Лис", arts:["КІ-012","КІ-013","КІ-018","КІ-029","КІ-034","КІ-036","КІ-079","КІ-109","ШТ-12"]},
+  {key:"dragon", label:"🐉 Дракон", arts:["КІ-005","КІ-006","КІ-022","КІ-026","КІ-066","КІ-070","НБ-06","НБ-17","ШТ-11"]}
 ];
 const inColl=(key,a)=> key==="winter" ? isPromo(a) : (COLLECTIONS.find(c=>c.key===key)?.arts.includes(a));
 const CAT_ORDER = ["Кімоно", "Набори", "Штани та шорти", "Інше"];
@@ -375,7 +377,7 @@ function card(it){
   wrap.appendChild(ph);
   const bw=el("div","badges");
   if(isPromo(it.art)) bw.appendChild(el("span","pbadge",`❄ ${CONFIG.promo.name}`));
-  COLLECTIONS.forEach(c=>{ if(c.arts.includes(it.art)) bw.appendChild(el("span","fbadge",c.label)); });
+  COLLECTIONS.forEach(c=>{ if(c.arts.includes(it.art)) bw.appendChild(el("span","fbadge "+c.key,c.label)); });
   if(bw.childNodes.length) wrap.appendChild(bw);
   if(pics.length>1){
     const cnt=el("span","count",`1 / ${pics.length}`); wrap.appendChild(cnt);
