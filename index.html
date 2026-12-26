@@ -100,7 +100,9 @@ body{padding-bottom:84px}
 .promo p{margin:0 0 12px;font-size:17px;line-height:1.35}
 .promo p b{background:#fff;color:#0b3d91;padding:1px 8px;border-radius:6px;white-space:nowrap}
 .promo button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer;background:#fff;color:#0b3d91}
-.pbadge{position:absolute;left:8px;top:8px;background:#1565c0;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.badges{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none}
+.fbadge{background:#e8590c;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pbadge{background:#1565c0;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .disc{display:flex;justify-content:space-between;font-size:15px;color:#1565c0;font-weight:600;margin:12px 0 -6px}
 .phint{font-size:13px;color:#1565c0;margin:8px 0 0}
 .cartbar .ph{color:#90caf9;font-size:12px}
@@ -129,6 +131,7 @@ body{padding-bottom:84px}
 <p class="demo" id="demo" hidden>Попередній перегляд: дані з вигрузки сайту, ще не перевірені.</p>
 
 <div class="bar"><div class="bar-in">
+  <div class="row" id="colls"><span class="label">Добірки</span></div>
   <div class="row" id="cats"><span class="label">Категорія</span></div>
   <div class="row" id="sizes"><span class="label">Розмір</span></div>
   <div class="row"><input class="search" id="q" type="search" placeholder="Пошук: артикул або назва, напр. КІ-012 або дракон"></div>
@@ -200,6 +203,11 @@ const CONFIG = {
     arts:["КІ-001","КІ-002","КІ-003","КІ-004","КІ-005","КІ-012","КІ-013","КІ-038","КІ-107"] }
 };
 const isPromo=a=>CONFIG.promo.arts.includes(a);
+// Добірки без знижки: лише кнопка-фільтр і мітка на картці
+const COLLECTIONS=[
+  {key:"fox", label:"🦊 Лис", arts:["КІ-012","КІ-013","КІ-018","КІ-029","КІ-034","КІ-036","КІ-079","ШТ-12"]}
+];
+const inColl=(key,a)=> key==="winter" ? isPromo(a) : (COLLECTIONS.find(c=>c.key===key)?.arts.includes(a));
 const CAT_ORDER = ["Кімоно", "Набори", "Штани та шорти", "Інше"];
 const SIZE_ORDER = ["XXS","XS","XS/S","S","S/M","M","M/L","L","XL","2XL","XXL","3XL","XXXL","4XL","5XL","6XL"];
 
@@ -280,7 +288,7 @@ function placeholder(it,n){
 
 /* ===== ИНТЕРФЕЙС ===== */
 const ALL="Усі";
-let ITEMS=[], state={cat:ALL, size:ALL, q:"", promo:false};
+let ITEMS=[], state={cat:ALL, size:ALL, q:"", coll:null};
 const chosen=new Map();
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
@@ -365,7 +373,10 @@ function card(it){
     ph.appendChild(img);
   });
   wrap.appendChild(ph);
-  if(isPromo(it.art)) wrap.appendChild(el("span","pbadge",`❄ ${CONFIG.promo.name}`));
+  const bw=el("div","badges");
+  if(isPromo(it.art)) bw.appendChild(el("span","pbadge",`❄ ${CONFIG.promo.name}`));
+  COLLECTIONS.forEach(c=>{ if(c.arts.includes(it.art)) bw.appendChild(el("span","fbadge",c.label)); });
+  if(bw.childNodes.length) wrap.appendChild(bw);
   if(pics.length>1){
     const cnt=el("span","count",`1 / ${pics.length}`); wrap.appendChild(cnt);
     ph.addEventListener("scroll",()=>{ cnt.textContent=`${Math.round(ph.scrollLeft/ph.clientWidth)+1} / ${pics.length}`; },{passive:true});
@@ -412,6 +423,11 @@ function render(){
     const x=CAT_ORDER.indexOf(a), y=CAT_ORDER.indexOf(b);
     return (x<0?99:x)-(y<0?99:y) || a.localeCompare(b,"ru");
   });
+  const crow=$("colls"); [...crow.querySelectorAll(".chip")].forEach(c=>c.remove());
+  [[null,ALL],["winter",`❄ ${CONFIG.promo.name}`],...COLLECTIONS.map(c=>[c.key,c.label])].forEach(([k,lab])=>{
+    const b=el("button","chip",lab); b.setAttribute("aria-pressed",String(state.coll===k));
+    b.onclick=()=>{ state.coll=k; if(k) state.cat=ALL; render(); }; crow.appendChild(b);
+  });
   chipRow("cats",cats,"cat");
   const inCat=ITEMS.filter(i=>state.cat===ALL||i.cat===state.cat);
   const sizes=[...new Set(inCat.flatMap(i=>i.sizes.map(s=>s.size)))].filter(isSize).sort(sortSizes);
@@ -422,7 +438,7 @@ function render(){
   const norm=s=>s.toLowerCase().replace(/[abcehikmoptxy]/g,c=>LAT[c]).replace(/[ёє]/g,"е").replace(/[іїы]/g,"и").replace(/[\s\-–—]/g,"");
   const q=norm(state.q);
   const list=inCat.filter(i=>
-    (!state.promo||isPromo(i.art)) &&
+    (!state.coll||inColl(state.coll,i.art)) &&
     (state.size===ALL||i.sizes.some(s=>s.size===state.size)) &&
     (!q || norm(`${i.art} ${i.name} ${i.cat}`).includes(q)));
 
@@ -430,7 +446,7 @@ function render(){
   if(!list.length) grid.appendChild(el("p","empty","Нічого не знайдено. Спробуйте інший розмір або категорію."));
   list.forEach(i=>grid.appendChild(card(i)));
   $("info").textContent=`Моделей у наявності: ${list.length}. Якщо розміру немає в списку — він закінчився.`;
-  $("promoBtn").textContent = state.promo ? "Показати весь каталог" : "Показати добірку";
+  $("promoBtn").textContent = state.coll==="winter" ? "Показати весь каталог" : "Показати добірку";
 }
 
 async function load(){
@@ -448,7 +464,7 @@ async function load(){
   render(); drawCart();
 }
 
-$("promoBtn").onclick=()=>{ state.promo=!state.promo; if(state.promo){ state.cat=ALL; } render(); document.querySelector(".bar").scrollIntoView({behavior:"smooth"}); };
+$("promoBtn").onclick=()=>{ state.coll = state.coll==="winter" ? null : "winter"; if(state.coll){ state.cat=ALL; } render(); document.querySelector(".bar").scrollIntoView({behavior:"smooth"}); };
 $("q").addEventListener("input",e=>{ state.q=e.target.value; render(); });
 $("lb").onclick=()=>$("lb").classList.remove("open");
 $("minTxt").textContent=CONFIG.minOrder;
